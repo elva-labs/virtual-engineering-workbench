@@ -24,7 +24,12 @@ RUN apk add --update bash libgcc libstdc++ rsync && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
     node --version && npm --version
 RUN mv -f cdk-usecase.json cdk.json
-RUN npm install --location=global aws-cdk
+# Pinned: account onboarding runs `cdk bootstrap` in every workload account, so the CLI's bootstrap template is
+# what the toolkit stack becomes. An unpinned build can take a CLI whose template updates resources the account's
+# bootstrap role may not change (2.1149.0, bootstrap version 34: ecr:PutImageTagMutability on the container assets
+# repository), and every re-onboarding of an existing account then fails. 2.1148.1 carries bootstrap version 33;
+# raise the pin together with the bootstrap role's permissions.
+RUN npm install --location=global aws-cdk@2.1148.1
 RUN uv pip install --system --requirement requirements.txt
 
 # Run as non-root user for security
